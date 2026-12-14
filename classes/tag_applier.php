@@ -164,7 +164,7 @@ class tag_applier {
     private static function get_current_url_path(): string {
 
         global $PAGE;
-        $url_out = $PAGE->url->out(false);
+        $urlout = $PAGE->url->out(false);
         $path = $PAGE->url->get_path();
         $query = $PAGE->url->get_query_string();
 
