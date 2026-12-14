@@ -30,11 +30,11 @@ namespace local_metatags;
  */
 class tag_applier {
     /**
-     * Resolve the effective list of meta tags for the given Moodle page.
-     *
-     * A custom URL configuration takes priority. Otherwise, the most specific
-     * matching page-type configuration is selected, falling back to broader
-     * page-type patterns and finally the global configuration.
+     * Resolve the effective list of meta tags for the given Moodle page,
+     * honouring the inheritance chain: activity/module > course > category
+     * (all the way up nested categories) > system(global), with page-type
+     * specific overrides taking priority over context-wide ones at the same
+     * context level.
      *
      * @param \moodle_page $page
      * @return array list of ['attribute'=>, 'tagname'=>, 'content'=>]
@@ -162,28 +162,17 @@ class tag_applier {
      * @return string Normalized request path.
      */
     private static function get_current_url_path(): string {
-        global $CFG;
 
-        $requestpath = parse_url(
-            $_SERVER['REQUEST_URI'] ?? '',
-            PHP_URL_PATH
-        );
+        global $PAGE;
 
-        if (!$requestpath) {
-            return '/';
-        }
+        // $url_out = $PAGE->url->out(false);
 
-        $basepath = parse_url($CFG->wwwroot, PHP_URL_PATH) ?: '';
+        $path = $PAGE->url->get_path();
+        $query = $PAGE->url->get_query_string();
 
-        if ($basepath !== '' && $basepath !== '/') {
-            $basepath = '/' . trim($basepath, '/');
+        $url = $path . ($query ? '?' . $query : '');
 
-            if (str_starts_with($requestpath, $basepath)) {
-                $requestpath = substr($requestpath, strlen($basepath));
-            }
-        }
-
-        return self::normalize_url_path($requestpath);
+        return self::normalize_url_path($url);
     }
 
     /**
@@ -193,15 +182,11 @@ class tag_applier {
      * @return string Normalized URL path.
      */
     private static function normalize_url_path(string $path): string {
-        $path = parse_url($path, PHP_URL_PATH) ?: '/';
+        $path = '/' . trim($path, '/');
 
-        $path = '/' . ltrim($path, '/');
+        $path = preg_replace('#/+#', '/', $path);
 
-        if ($path !== '/') {
-            $path = rtrim($path, '/');
-        }
-
-        return $path;
+        return $path === '' ? '/' : $path;
     }
 
     /**
